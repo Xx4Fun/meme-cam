@@ -126,7 +126,7 @@ export function useMemeTracker(): UseMemeTrackerResult {
   const rafIdRef = useRef<number | null>(null);
 
   const smootherRef = useRef(new BlendshapeSmoother(0.55));
-  const shapeTrackerRef = useRef(new HandShapeTracker(5));
+  const shapeTrackerRef = useRef(new HandShapeTracker(3));
   const calibratorRef = useRef(new CalibrationAccumulator(3000));
   const baselineRef = useRef<CalibrationBaseline | null>(null);
   const stabilizerRef = useRef(new ActionStabilizer());
@@ -250,29 +250,36 @@ export function useMemeTracker(): UseMemeTrackerResult {
         if (rawHands.length === 0) {
           shapeTrackerRef.current.reset();
         }
-        const hands = rawHands.map((lmList, idx) => {
-          const handedness =
-            handRes.handedness?.[idx]?.[0]?.categoryName ?? "Unknown";
-          const topGesture = handRes.gestures?.[idx]?.[0];
-          const extracted = extractHandFeatures(
-            lmList.map(toPoint3D),
-            faceLandmarks,
-            faceBox,
-            handedness,
-            {
-              aspectRatio,
-              worldLandmarks: handRes.worldLandmarks?.[idx]?.map(toPoint3D),
-              mlGesture: topGesture?.categoryName,
-              mlScore: topGesture?.score,
-            }
-          );
-          const handKey =
-            handedness !== "Unknown" ? handedness : `hand-${idx}`;
-          return {
-            ...extracted,
-            shape: shapeTrackerRef.current.vote(handKey, extracted.shape),
-          };
-        });
+        const extractedHands = rawHands
+          .map((lmList, idx) => {
+            const handedness =
+              handRes.handedness?.[idx]?.[0]?.categoryName ?? "Unknown";
+            const topGesture = handRes.gestures?.[idx]?.[0];
+            return {
+              rawIdx: idx,
+              features: extractHandFeatures(
+                lmList.map(toPoint3D),
+                faceLandmarks,
+                faceBox,
+                handedness,
+                {
+                  aspectRatio,
+                  worldLandmarks: handRes.worldLandmarks?.[idx]?.map(toPoint3D),
+                  mlGesture: topGesture?.categoryName,
+                  mlScore: topGesture?.score,
+                }
+              ),
+            };
+          })
+          .sort((a, b) => a.features.palmCenter.x - b.features.palmCenter.x);
+
+        const hands = extractedHands.map((entry, slotIdx) => ({
+          ...entry.features,
+          shape: shapeTrackerRef.current.vote(
+            `slot-${slotIdx}`,
+            entry.features.shape
+          ),
+        }));
 
         let tongueRednessRatio = 0;
         const jawBase = baselineRef.current?.averages.jawOpen ?? 0;

@@ -60,17 +60,6 @@ export function MemeWindow({ activeMemeId, activeFile }: MemeWindowProps) {
             fillMode ? "object-cover" : "object-contain"
           }`}
         />
-
-        {/* Matched Action Badge */}
-        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-          <div className="rounded-lg border border-white/15 bg-black/70 px-3 py-1.5 backdrop-blur-md">
-            <div className="text-xs font-semibold text-white">{meme.title}</div>
-            <div className="text-[11px] text-zinc-300">{meme.triggerHint}</div>
-          </div>
-          <span className="rounded-md border border-white/10 bg-black/65 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-300 backdrop-blur-md">
-            {meme.category}
-          </span>
-        </div>
       </div>
     </section>
   );

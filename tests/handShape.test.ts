@@ -130,4 +130,77 @@ describe("handShape classification", () => {
     // Independent handedness bucket
     expect(tracker.vote("Left", "peace")).toBe("peace");
   });
+
+  it("detects middle finger with relaxed half-curled index/ring and suppresses false Pointing_Up ML", () => {
+    const hand = makeMockHand(pt(0.5, 0.7), {
+      thumb: false,
+      index: false,
+      middle: true,
+      ring: false,
+      pinky: false,
+    });
+    // Half-curled relaxed index & ring (PIP/DIP angled ~70 deg instead of tight 170 deg fist)
+    hand[6] = pt(hand[5].x, hand[5].y - 0.032);
+    hand[7] = pt(hand[6].x, hand[6].y - 0.012);
+    hand[8] = pt(hand[7].x + 0.015, hand[7].y + 0.012);
+
+    hand[14] = pt(hand[13].x, hand[13].y - 0.032);
+    hand[15] = pt(hand[14].x, hand[14].y - 0.012);
+    hand[16] = pt(hand[15].x + 0.015, hand[15].y + 0.012);
+
+    const res = classifyHandShape({
+      landmarks: hand,
+      pts3D: hand,
+      aspectRatio: 1,
+      mlGesture: "Pointing_Up",
+      mlScore: 0.85,
+    });
+    expect(res.shape).toBe("middle");
+  });
+
+  it("detects shaka with naturally curved pinky and open palm with spread fingers", () => {
+    const shaka = makeMockHand(pt(0.5, 0.7), {
+      thumb: true,
+      index: false,
+      middle: false,
+      ring: false,
+      pinky: true,
+    });
+    // Slightly curved pinky (~45 deg total bend)
+    shaka[19] = pt(shaka[18].x + 0.008, shaka[18].y - 0.022);
+    shaka[20] = pt(shaka[19].x + 0.012, shaka[19].y - 0.016);
+
+    expect(
+      classifyHandShape({ landmarks: shaka, pts3D: shaka, aspectRatio: 1 }).shape
+    ).toBe("shaka");
+
+    const spreadOpen = makeMockHand(pt(0.5, 0.7), {
+      thumb: true,
+      index: true,
+      middle: true,
+      ring: true,
+      pinky: true,
+    });
+    // Spread index left and pinky far right (testing wrist->MCP angle doesn't inflate curl)
+    spreadOpen[6] = pt(spreadOpen[5].x - 0.02, spreadOpen[5].y - 0.032);
+    spreadOpen[7] = pt(spreadOpen[6].x - 0.015, spreadOpen[6].y - 0.025);
+    spreadOpen[8] = pt(spreadOpen[7].x - 0.015, spreadOpen[7].y - 0.025);
+
+    spreadOpen[18] = pt(spreadOpen[17].x + 0.025, spreadOpen[17].y - 0.028);
+    spreadOpen[19] = pt(spreadOpen[18].x + 0.02, spreadOpen[18].y - 0.022);
+    spreadOpen[20] = pt(spreadOpen[19].x + 0.02, spreadOpen[19].y - 0.022);
+
+    expect(
+      classifyHandShape({ landmarks: spreadOpen, pts3D: spreadOpen, aspectRatio: 1 })
+        .shape
+    ).toBe("open");
+  });
+
+  it("3-frame HandShapeTracker promotes on 2 of 3 frames and ignores a 1-frame blip", () => {
+    const tracker = new HandShapeTracker(3);
+    expect(tracker.vote("slot-0", "middle")).toBe("middle");
+    expect(tracker.vote("slot-0", "unknown")).toBe("middle");
+    expect(tracker.vote("slot-0", "middle")).toBe("middle");
+    expect(tracker.vote("slot-0", "fist")).toBe("middle");
+  });
 });

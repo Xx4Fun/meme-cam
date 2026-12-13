@@ -68,7 +68,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 75,
     files: ["/memes/957152624_1507373851363884_9209659079323222695_n.jpg"],
-    holdMs: 90,
+    holdMs: 65,
     cooldownMs: 400,
   },
   {
@@ -78,7 +78,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 70,
     files: ["/memes/943746800_1159706670141434_4158445118569420297_n.jpg"],
-    holdMs: 100,
+    holdMs: 70,
     cooldownMs: 400,
   },
   {
@@ -91,7 +91,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
       "/memes/957156488_2509118063251437_1363607257708649026_n.jpg",
       "/memes/954559046_1174121895023406_8925826378475797929_n.jpg",
     ],
-    holdMs: 100,
+    holdMs: 70,
     cooldownMs: 400,
   },
   {
@@ -101,7 +101,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 65,
     files: ["/memes/944426272_1544233780865667_4527788153440135179_n.jpg"],
-    holdMs: 100,
+    holdMs: 70,
     cooldownMs: 400,
   },
   {
@@ -111,7 +111,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 62,
     files: ["/memes/945834733_1838496130751589_3472894002270845813_n.jpg"],
-    holdMs: 110,
+    holdMs: 75,
     cooldownMs: 400,
   },
   {
@@ -121,7 +121,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 60,
     files: ["/memes/946531402_4244645529166462_5769090675960612339_n.jpg"],
-    holdMs: 110,
+    holdMs: 75,
     cooldownMs: 400,
   },
   {
@@ -131,7 +131,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 58,
     files: ["/memes/945684602_1888914728973576_9204055516198762965_n.jpg"],
-    holdMs: 120,
+    holdMs: 85,
     cooldownMs: 450,
   },
   {
@@ -141,7 +141,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 55,
     files: ["/memes/944707631_1511568894151872_5699221053323957136_n.jpg"],
-    holdMs: 120,
+    holdMs: 85,
     cooldownMs: 450,
   },
   {
@@ -151,7 +151,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 52,
     files: ["/memes/945685107_4883857321848019_1298987006693678929_n.jpg"],
-    holdMs: 130,
+    holdMs: 85,
     cooldownMs: 450,
   },
   {
@@ -161,7 +161,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 50,
     files: ["/memes/943058691_2336520307110667_6779032519027927607_n.jpg"],
-    holdMs: 140,
+    holdMs: 90,
     cooldownMs: 450,
   },
   {
@@ -171,7 +171,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 48,
     files: ["/memes/944267915_1635668061042950_4308043398607798332_n.jpg"],
-    holdMs: 140,
+    holdMs: 90,
     cooldownMs: 450,
   },
   {
@@ -181,7 +181,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 45,
     files: ["/memes/945636810_1474379298007017_210398485108265216_n.jpg"],
-    holdMs: 130,
+    holdMs: 80,
     cooldownMs: 450,
   },
   {
@@ -191,7 +191,7 @@ export const MEME_REGISTRY: readonly MemeDefinition[] = [
     category: "hand-gesture",
     priority: 42,
     files: ["/memes/958281094_1494887232835979_7291794470953675987_n.jpg"],
-    holdMs: 110,
+    holdMs: 70,
     cooldownMs: 400,
   },
   {

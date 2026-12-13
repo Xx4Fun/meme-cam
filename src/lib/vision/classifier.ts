@@ -37,12 +37,31 @@ export class BlendshapeSmoother {
   }
 }
 
+const EYE_BLENDSHAPE_KEYS = new Set([
+  "eyeBlinkLeft",
+  "eyeBlinkRight",
+  "eyeSquintLeft",
+  "eyeSquintRight",
+  "eyeWideLeft",
+  "eyeWideRight",
+  "eyeLookUpLeft",
+  "eyeLookUpRight",
+  "eyeLookDownLeft",
+  "eyeLookDownRight",
+  "eyeLookInLeft",
+  "eyeLookInRight",
+  "eyeLookOutLeft",
+  "eyeLookOutRight",
+]);
+
 export class CalibrationAccumulator {
   private readonly durationMs: number;
   private startTimeMs: number | null = null;
   private lastTimeMs = 0;
   private sampleCount = 0;
+  private eyeSampleCount = 0;
   private readonly sums: Record<string, number> = {};
+  private readonly eyeSums: Record<string, number> = {};
   private pitchSum = 0;
   private yawSum = 0;
   private poseCount = 0;
@@ -57,6 +76,7 @@ export class CalibrationAccumulator {
     this.startTimeMs = null;
     this.lastTimeMs = 0;
     this.sampleCount = 0;
+    this.eyeSampleCount = 0;
     this.pitchSum = 0;
     this.yawSum = 0;
     this.poseCount = 0;
@@ -64,6 +84,9 @@ export class CalibrationAccumulator {
     this.noseDropCount = 0;
     for (const key of Object.keys(this.sums)) {
       delete this.sums[key];
+    }
+    for (const key of Object.keys(this.eyeSums)) {
+      delete this.eyeSums[key];
     }
   }
 
@@ -78,9 +101,22 @@ export class CalibrationAccumulator {
     }
     this.lastTimeMs = timestampMs;
 
+    const isBlinking =
+      (blendshapes.eyeBlinkLeft ?? 0) > 0.35 ||
+      (blendshapes.eyeBlinkRight ?? 0) > 0.35;
+
     this.sampleCount++;
+    if (!isBlinking) {
+      this.eyeSampleCount++;
+    }
     for (const [key, value] of Object.entries(blendshapes)) {
-      this.sums[key] = (this.sums[key] ?? 0) + value;
+      if (EYE_BLENDSHAPE_KEYS.has(key)) {
+        if (!isBlinking) {
+          this.eyeSums[key] = (this.eyeSums[key] ?? 0) + value;
+        }
+      } else {
+        this.sums[key] = (this.sums[key] ?? 0) + value;
+      }
     }
 
     if (headPose) {
@@ -110,6 +146,11 @@ export class CalibrationAccumulator {
     if (this.sampleCount > 0) {
       for (const [key, sum] of Object.entries(this.sums)) {
         averages[key] = sum / this.sampleCount;
+      }
+      if (this.eyeSampleCount > 0) {
+        for (const [key, sum] of Object.entries(this.eyeSums)) {
+          averages[key] = sum / this.eyeSampleCount;
+        }
       }
       if (this.poseCount > 0) {
         averages.__pitch = this.pitchSum / this.poseCount;
@@ -337,15 +378,30 @@ export function classifyVisionFrame(
     }
 
     if (
-      (axisDot < 0.52 && palmDistRatio < 1.35 * proxScale) ||
-      (horizDistRatio < 0.75 * proxScale &&
-        vertDistRatio >= 0.35 &&
-        palmDistRatio < 1.25 * proxScale)
+      h1.extendedCount >= 3 &&
+      h2.extendedCount >= 3 &&
+      ((axisDot < 0.52 && palmDistRatio < 1.0 * proxScale) ||
+        (horizDistRatio < 0.75 * proxScale &&
+          vertDistRatio >= 0.35 &&
+          palmDistRatio < 1.05 * proxScale))
     ) {
       addCandidate("timeout_cut", 0.88, "2 hands T-cut / perpendicular");
     }
 
+    const isPrayingPose =
+      Math.abs(h1.palmAxis.y) > 0.4 &&
+      Math.abs(h2.palmAxis.y) > 0.4 &&
+      h1.shape !== "middle" &&
+      h2.shape !== "middle" &&
+      h1.shape !== "peace" &&
+      h2.shape !== "peace" &&
+      h1.shape !== "shaka" &&
+      h2.shape !== "shaka" &&
+      h1.shape !== "thumbs_up" &&
+      h2.shape !== "thumbs_up";
+
     if (
+      isPrayingPose &&
       palmDistRatio < 0.85 * proxScale &&
       vertDistRatio < 0.45 * proxScale
     ) {
@@ -410,7 +466,12 @@ export function classifyVisionFrame(
         }
         break;
       case "gun":
-        if (h.distToChinRatio < 0.58 * proxScale) {
+        if (
+          h.distToMouthRatio < 0.48 * proxScale &&
+          h.distToMouthRatio < h.distToChinRatio
+        ) {
+          addCandidate("finger_on_lips", 0.87, "Index finger at lips");
+        } else if (h.distToChinRatio < 0.58 * proxScale) {
           addCandidate("chin_pose", 0.86, "L-shape under chin");
         } else {
           addCandidate("finger_gun_throw", 0.87, "Finger gun shape");

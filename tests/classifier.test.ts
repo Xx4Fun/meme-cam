@@ -736,4 +736,42 @@ describe("Recognition Enhancements", () => {
     // ClassifierMatch exposes alternatives array
     expect(Array.isArray(bigFistRes.alternatives)).toBe(true);
   });
+
+  it("prevents a nearby resting closed fist from stealing middle_finger as timeout_cut", () => {
+    const middleHand = handAt(0.45, 0.7, {
+      thumb: false,
+      index: false,
+      middle: true,
+      ring: false,
+      pinky: false,
+    });
+    const restingHorizontalFist: HandFeatures = {
+      ...handAt(0.62, 0.78, {
+        thumb: false,
+        index: false,
+        middle: false,
+        ring: false,
+        pinky: false,
+      }),
+      palmAxis: { x: 1, y: 0, z: 0 },
+    };
+
+    expect(
+      classifyVisionFrame(
+        makeFrame({ hands: [middleHand, restingHorizontalFist] }),
+        zeroBaseline
+      ).memeId
+    ).toBe("middle_finger");
+  });
+
+  it("CalibrationAccumulator ignores blink frames so eye baselines do not skew", () => {
+    const acc = new CalibrationAccumulator(3000);
+    acc.addSample({ eyeSquintLeft: 0.02, eyeBlinkLeft: 0.05, eyeBlinkRight: 0.05 }, 0);
+    acc.addSample({ eyeSquintLeft: 0.55, eyeBlinkLeft: 0.85, eyeBlinkRight: 0.85 }, 1000);
+    acc.addSample({ eyeSquintLeft: 0.04, eyeBlinkLeft: 0.05, eyeBlinkRight: 0.05 }, 3050);
+
+    const baseline = acc.getBaseline();
+    expect(baseline.isCalibrated).toBe(true);
+    expect(baseline.averages.eyeSquintLeft).toBeCloseTo(0.03, 2);
+  });
 });

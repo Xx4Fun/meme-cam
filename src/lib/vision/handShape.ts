@@ -34,18 +34,18 @@ function jointBendDeg(a: Point3D, b: Point3D, c: Point3D): number {
 export function computeFingerCurls(
   pts3D: Point3D[]
 ): [number, number, number, number, number] {
-  const wrist = pts3D[0];
   const thumbBend =
     jointBendDeg(pts3D[1], pts3D[2], pts3D[3]) +
     jointBendDeg(pts3D[2], pts3D[3], pts3D[4]);
-  const thumbCurl = clamp((thumbBend - 25) / 120, 0, 1);
+  const thumbCurl = clamp((thumbBend - 20) / 120, 0, 1);
 
+  // Measure pure finger-joint curl (MCP->PIP->DIP + PIP->DIP->TIP) to avoid
+  // sideways finger-spread angle distortion at wrist->MCP.
   const fingerCurl = (mcp: number, pip: number, dip: number, tip: number) => {
     const bendSum =
-      jointBendDeg(wrist, pts3D[mcp], pts3D[pip]) +
       jointBendDeg(pts3D[mcp], pts3D[pip], pts3D[dip]) +
       jointBendDeg(pts3D[pip], pts3D[dip], pts3D[tip]);
-    return clamp((bendSum - 35) / 170, 0, 1);
+    return clamp((bendSum - 20) / 145, 0, 1);
   };
 
   return [
@@ -122,11 +122,11 @@ const ML_COVERED_SHAPES = new Set<HandShape>([
 ]);
 
 function straightScore(curl: number): number {
-  return clamp(1 - curl / 0.45, 0, 1);
+  return clamp(1 - curl / 0.52, 0, 1);
 }
 
 function curledScore(curl: number): number {
-  return clamp((curl - 0.35) / 0.4, 0, 1);
+  return clamp((curl - 0.28) / 0.42, 0, 1);
 }
 
 export interface ClassifyHandShapeInput {
@@ -182,37 +182,30 @@ export function classifyHandShape(
     ok: 0,
   };
 
-  if (
-    min4 >= 0.45 &&
-    avg4 >= 0.55 &&
-    thumbPose.thumbTucked &&
-    !thumbPose.thumbIsHighest
-  ) {
-    geom.fist = 0.65 * curledScore(avg4) + 0.35;
+  if (min4 >= 0.38 && thumbPose.thumbTucked && !thumbPose.thumbIsHighest) {
+    geom.fist = 0.5 * curledScore(avg4) + 0.3 * curledScore(min4) + 0.2;
   }
 
   if (
-    min4 >= 0.45 &&
-    avg4 >= 0.55 &&
-    thumbPose.thumbOutRatio >= 0.95 &&
+    min4 >= 0.38 &&
+    thumbPose.thumbOutRatio >= 0.85 &&
     thumbPose.thumbIsHighest
   ) {
     geom.thumbs_up =
-      0.5 * curledScore(avg4) +
+      0.35 * curledScore(avg4) +
+      0.2 * curledScore(min4) +
       0.25 * clamp((thumbPose.thumbOutRatio - 0.7) / 0.5, 0, 1) +
-      0.25 * straightScore(c0);
+      0.2 * straightScore(c0);
   }
 
-  if (c1 < 0.35 && c2 < 0.35 && c3 < 0.35 && c4 < 0.35) {
-    geom.open =
-      (straightScore(c1) +
-        straightScore(c2) +
-        straightScore(c3) +
-        straightScore(c4)) /
-      4;
-  }
+  geom.open =
+    (straightScore(c1) +
+      straightScore(c2) +
+      straightScore(c3) +
+      straightScore(c4)) /
+    4;
 
-  if (c1 < 0.42 && c2 < 0.35 && c3 > 0.55 && c4 > 0.55) {
+  if (c1 < 0.5 && c2 < 0.45 && c2 < c3 - 0.14 && c1 < c3 - 0.1) {
     geom.peace =
       (straightScore(c1) +
         straightScore(c2) +
@@ -221,7 +214,7 @@ export function classifyHandShape(
       4;
   }
 
-  if (c2 < 0.32 && c1 > 0.6 && c3 > 0.55 && c4 > 0.55) {
+  if (c2 < 0.48 && c2 < c1 - 0.14 && c2 < c3 - 0.14) {
     geom.middle =
       (curledScore(c1) +
         straightScore(c2) +
@@ -230,13 +223,7 @@ export function classifyHandShape(
       4;
   }
 
-  if (
-    c1 < 0.35 &&
-    c2 > 0.55 &&
-    c3 > 0.55 &&
-    c4 > 0.55 &&
-    thumbPose.thumbTucked
-  ) {
+  if (c1 < 0.48 && c1 < c2 - 0.14 && thumbPose.thumbTucked) {
     geom.point =
       (straightScore(c1) +
         curledScore(c2) +
@@ -245,14 +232,7 @@ export function classifyHandShape(
       4;
   }
 
-  if (
-    c1 < 0.35 &&
-    c2 > 0.55 &&
-    c3 > 0.55 &&
-    c4 > 0.55 &&
-    !thumbPose.thumbTucked &&
-    c0 < 0.45
-  ) {
+  if (c1 < 0.48 && c1 < c2 - 0.14 && !thumbPose.thumbTucked) {
     geom.gun =
       (straightScore(c0) +
         straightScore(c1) +
@@ -262,14 +242,7 @@ export function classifyHandShape(
       5;
   }
 
-  if (
-    c0 < 0.45 &&
-    !thumbPose.thumbTucked &&
-    c1 > 0.55 &&
-    c2 > 0.55 &&
-    c3 > 0.55 &&
-    c4 < 0.38
-  ) {
+  if (c4 < 0.55 && c4 < c2 - 0.14 && !thumbPose.thumbTucked) {
     geom.shaka =
       (straightScore(c0) +
         curledScore(c1) +
@@ -279,14 +252,17 @@ export function classifyHandShape(
       5;
   }
 
-  if (thumbIndexPinchRatio < 0.44 && c2 < 0.38 && c3 < 0.38 && c4 < 0.38) {
+  if (thumbIndexPinchRatio < 0.5) {
     geom.ok =
-      0.4 * clamp(1 - thumbIndexPinchRatio / 0.44, 0, 1) +
-      0.6 * ((straightScore(c2) + straightScore(c3) + straightScore(c4)) / 3);
+      0.4 * clamp(1 - thumbIndexPinchRatio / 0.5, 0, 1) +
+      0.2 * (straightScore(c2) + straightScore(c3) + straightScore(c4));
   }
 
-  const mlMapped =
+  const rawMlMapped =
     mlGesture && mlGesture !== "None" ? ML_TO_SHAPE[mlGesture] : undefined;
+  // Suppress false Pointing_Up ML boost when middle finger is clearly straighter than index
+  const mlMapped =
+    rawMlMapped === "point" && c2 < c1 - 0.14 ? undefined : rawMlMapped;
   const hasMl = mlMapped !== undefined && mlScore !== undefined && mlScore > 0;
 
   const fused: Array<{ shape: Exclude<HandShape, "unknown">; score: number }> =
@@ -323,13 +299,15 @@ export function classifyHandShape(
 export class HandShapeTracker {
   private readonly windowSize: number;
   private readonly history = new Map<string, HandShape[]>();
+  private readonly lastWinner = new Map<string, HandShape>();
 
-  constructor(windowSize = 5) {
+  constructor(windowSize = 3) {
     this.windowSize = Math.max(1, windowSize);
   }
 
   reset(): void {
     this.history.clear();
+    this.lastWinner.clear();
   }
 
   vote(handKey: string, shape: HandShape): HandShape {
@@ -345,17 +323,35 @@ export class HandShapeTracker {
       counts.set(s, (counts.get(s) ?? 0) + 1);
     }
 
-    let bestShape: HandShape = shape;
+    const unknownCount = counts.get("unknown") ?? 0;
+    if (unknownCount > buf.length / 2) {
+      this.lastWinner.set(handKey, "unknown");
+      return "unknown";
+    }
+
+    let bestShape: HandShape = "unknown";
     let bestCount = -1;
-    // Prefer higher count; break ties by most recent occurrence in buf
+    // Prefer higher count among concrete shapes; break ties via lastWinner then recency
     for (let i = buf.length - 1; i >= 0; i--) {
       const candidate = buf[i];
+      if (candidate === "unknown") continue;
       const count = counts.get(candidate) ?? 0;
       if (count > bestCount) {
         bestCount = count;
         bestShape = candidate;
       }
     }
+
+    const prev = this.lastWinner.get(handKey);
+    if (
+      prev &&
+      prev !== "unknown" &&
+      (counts.get(prev) ?? 0) === bestCount
+    ) {
+      bestShape = prev;
+    }
+
+    this.lastWinner.set(handKey, bestShape);
     return bestShape;
   }
 }
